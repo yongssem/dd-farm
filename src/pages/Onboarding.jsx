@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getOrCreateData, saveData, generateId } from '../utils/storage';
+import WhatsNew from '../components/WhatsNew';
 
 const STEPS = ['welcome', 'className', 'students', 'crops', 'done'];
 
@@ -61,6 +62,60 @@ export default function Onboarding({ onComplete }) {
 
   const currentStep = STEPS[step];
 
+  // ===== 환영(랜딩): 이미지 풀스크린 =====
+  if (currentStep === 'welcome') {
+    return (
+      <div className="relative min-h-screen w-full overflow-hidden">
+        {/* 배경 이미지 (꽉 차게) */}
+        <img
+          src="/landing.jpg"
+          alt="아이들과 함께 텃밭에서 수확하는 모습"
+          className="absolute inset-0 w-full h-full object-cover [image-rendering:pixelated]"
+        />
+        {/* 하단 스크림 — 글씨 가독성 확보 */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+
+        {/* 업데이트 소식 (우측 상단) */}
+        <div className="absolute top-4 right-4 z-20">
+          <WhatsNew />
+        </div>
+
+        {/* 콘텐츠 (하단 정렬) */}
+        <div className="relative z-10 min-h-screen flex flex-col justify-end items-center px-6 pb-10">
+          <div className="w-full max-w-sm text-center">
+            <h1 className="text-3xl font-extrabold text-white mb-3 [text-shadow:0_2px_10px_rgba(0,0,0,0.7)]">
+              🌱 뚝딱텃밭에 오신 걸<br />환영합니다!
+            </h1>
+            <p className="text-sm text-white/95 mb-7 leading-relaxed [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+              교실 텃밭 수확물을 공정하게 나눠주는<br />
+              랜덤 추첨 앱이에요 🎰
+            </p>
+            <button
+              onClick={next}
+              className="w-full bg-green-600 text-white py-4 rounded-2xl text-base font-bold hover:bg-green-700 transition-colors shadow-lg shadow-black/30 active:scale-[0.98]"
+            >
+              시작하기 →
+            </button>
+            <footer className="mt-6">
+              <p className="text-xs text-white/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+                © 2026{' '}
+                <a
+                  href="https://mumuclass.kr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline"
+                >
+                  무궁무진클래스
+                </a>{' '}
+                · 바이브 용쌤
+              </p>
+            </footer>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-white flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
@@ -75,24 +130,6 @@ export default function Onboarding({ onComplete }) {
             />
           ))}
         </div>
-
-        {/* ===== 환영 ===== */}
-        {currentStep === 'welcome' && (
-          <div className="text-center">
-            <p className="text-6xl mb-4">🌱</p>
-            <h1 className="text-2xl font-bold text-green-700 mb-2">뚝딱텃밭에 오신 걸 환영합니다!</h1>
-            <p className="text-sm text-gray-500 mb-8 leading-relaxed">
-              교실 텃밭 수확물을 공정하게 나눠주는<br />
-              랜덤 추첨 앱이에요 🎰
-            </p>
-            <button
-              onClick={next}
-              className="w-full bg-green-600 text-white py-3.5 rounded-2xl text-base font-semibold hover:bg-green-700 transition-colors shadow-lg shadow-green-200"
-            >
-              시작하기 →
-            </button>
-          </div>
-        )}
 
         {/* ===== 학급 이름 ===== */}
         {currentStep === 'className' && (
@@ -245,7 +282,7 @@ export default function Onboarding({ onComplete }) {
             <a href="https://mumuclass.kr" target="_blank" rel="noopener noreferrer" className="hover:underline">
               무궁무진클래스
             </a>{' '}
-            · 용쌤
+            · 바이브 용쌤
           </p>
         </footer>
       </div>

@@ -275,7 +275,7 @@ export default function Stats() {
           <a href="https://mumuclass.kr" target="_blank" rel="noopener noreferrer" className="hover:underline">
             무궁무진클래스
           </a>{' '}
-          · 용쌤
+          · 바이브 용쌤
         </p>
       </footer>
     </div>

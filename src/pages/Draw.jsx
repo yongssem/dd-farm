@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getOrCreateData, saveData, generateId } from '../utils/storage';
+import WhatsNew from '../components/WhatsNew';
+import { playTick, playClick, playWin, playFinish, isMuted, setMuted } from '../utils/sound';
+import { burstConfetti } from '../utils/confetti';
 
 // 특정 작물에 대한 학생별 당첨 횟수 계산
 function getCropCounts(students, history, cropId) {
@@ -58,6 +61,7 @@ function SlotMachine({ candidates, winner, onComplete }) {
     function tick() {
       const randomIdx = Math.floor(Math.random() * candidates.length);
       setDisplayName(candidates[randomIdx].name);
+      playTick();
       count++;
 
       if (count > 15) {
@@ -69,6 +73,7 @@ function SlotMachine({ candidates, winner, onComplete }) {
         clearInterval(intervalRef.current);
         setDisplayName(winner.name);
         setPhase('done');
+        playWin();
         timeoutRef.current = setTimeout(() => onComplete(), 800);
         return;
       }
@@ -114,6 +119,14 @@ export default function Draw() {
   const [mode, setMode] = useState('batch'); // 'batch' | 'slot'
   const [phase, setPhase] = useState('setup'); // 'setup' | 'drawing' | 'result'
   const [toast, setToast] = useState('');
+  const [muted, setMutedState] = useState(isMuted());
+
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    setMutedState(next);
+    if (!next) playClick(); // 켜질 때 미리듣기
+  }
 
   // 모드 B (batch) 결과
   const [batchResults, setBatchResults] = useState([]);
@@ -237,6 +250,8 @@ export default function Draw() {
       setBatchResults(draws);
       setPhase('result');
       saveHistory(draws);
+      playWin();
+      burstConfetti();
     } else {
       // 슬롯머신 모드
       setSlotQueue(draws);
@@ -297,6 +312,8 @@ export default function Draw() {
     } else {
       setSlotDone(true);
       saveHistory(slotQueue);
+      playFinish();
+      burstConfetti({ count: 120, duration: 2000 });
     }
   }
 
@@ -393,7 +410,10 @@ export default function Draw() {
                 <div className="text-4xl font-bold text-green-600 mb-2">{currentWinner?.name}</div>
                 <div className="text-green-500 text-lg mb-4">🎉 당첨!</div>
                 <button
-                  onClick={nextSlot}
+                  onClick={() => {
+                    playClick();
+                    nextSlot();
+                  }}
                   className="bg-green-600 text-white px-6 py-3 rounded-2xl text-base font-semibold hover:bg-green-700 transition-colors"
                 >
                   다음 뽑기 ▶
@@ -448,7 +468,17 @@ export default function Draw() {
         </div>
       )}
 
-      <h1 className="text-2xl font-bold text-center mb-6 text-green-700">🎰 뽑기</h1>
+      <div className="flex items-center justify-center gap-2 mb-6">
+        <h1 className="text-2xl font-bold text-green-700">🎰 뽑기</h1>
+        <WhatsNew />
+        <button
+          onClick={toggleMute}
+          className="text-xs bg-gray-50 text-gray-500 px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors"
+          title={muted ? '효과음 켜기' : '효과음 끄기'}
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
+      </div>
 
       {/* 1. 작물 선택 */}
       <section className="bg-white rounded-2xl shadow-sm p-4 mb-4">
@@ -608,7 +638,10 @@ export default function Draw() {
 
       {/* 5. 뽑기 실행 버튼 */}
       <button
-        onClick={executeDraw}
+        onClick={() => {
+          playClick();
+          executeDraw();
+        }}
         disabled={!canDraw()}
         className={`w-full py-4 rounded-2xl text-lg font-bold transition-all ${
           canDraw()
@@ -632,7 +665,7 @@ function Footer() {
         <a href="https://mumuclass.kr" target="_blank" rel="noopener noreferrer" className="hover:underline">
           무궁무진클래스
         </a>{' '}
-        · 용쌤
+        · 바이브 용쌤
       </p>
     </footer>
   );
