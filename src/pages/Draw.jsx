@@ -1,42 +1,37 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getOrCreateData, saveData, generateId } from '../utils/storage';
 
-// 공정성 보정 가중치 계산
-function getWeights(students, history) {
+// 특정 작물에 대한 학생별 당첨 횟수 계산
+function getCropCounts(students, history, cropId) {
   const counts = {};
   students.forEach((s) => (counts[s.id] = 0));
   history.forEach((h) => {
     h.draws.forEach((d) => {
+      if (d.cropId !== cropId) return;
       d.winners.forEach((wId) => {
         if (counts[wId] !== undefined) counts[wId]++;
       });
     });
   });
-  const maxCount = Math.max(...Object.values(counts), 0);
-  const weights = {};
-  students.forEach((s) => {
-    weights[s.id] = maxCount - counts[s.id] + 1;
-  });
-  return { weights, counts };
+  return counts;
 }
 
-// 가중치 기반 랜덤 추출 (N명)
-function weightedSample(candidates, weights, n) {
+// 작물별 라운드로빈 추출 (N명)
+// 그 작물을 가장 적게 받은 학생부터 한 명씩 → 전원 1번씩 받기 전엔 2번 못 받음
+function cropRoundRobinSample(candidates, counts, n) {
+  const local = { ...counts }; // 같은 추첨 내 차수 반영용 복사본
+  const pool = [...candidates];
   const result = [];
-  const remaining = [...candidates];
-  for (let i = 0; i < n && remaining.length > 0; i++) {
-    const totalWeight = remaining.reduce((sum, s) => sum + (weights[s.id] || 1), 0);
-    let rand = Math.random() * totalWeight;
-    let picked = remaining[0];
-    for (const s of remaining) {
-      rand -= weights[s.id] || 1;
-      if (rand <= 0) {
-        picked = s;
-        break;
-      }
+  while (result.length < n && pool.length > 0) {
+    const minCount = Math.min(...pool.map((s) => local[s.id] ?? 0));
+    // 최소 횟수 그룹(이번 라운드 후보)을 섞어서 그 안에서만 추첨
+    const tier = pool.filter((s) => (local[s.id] ?? 0) === minCount).sort(() => Math.random() - 0.5);
+    for (const s of tier) {
+      if (result.length >= n) break;
+      result.push(s);
+      pool.splice(pool.indexOf(s), 1);
+      local[s.id] = minCount + 1;
     }
-    result.push(picked);
-    remaining.splice(remaining.indexOf(picked), 1);
   }
   return result;
 }
@@ -207,7 +202,6 @@ export default function Draw() {
   function executeDraw() {
     if (!canDraw()) return;
 
-    const { weights } = getWeights(activeStudents, history);
     const selectedCropIds = Object.keys(selectedCrops);
     const draws = [];
 
@@ -220,7 +214,9 @@ export default function Draw() {
 
       let winners;
       if (fairMode) {
-        winners = weightedSample(candidates, weights, qty);
+        // 작물별 라운드로빈: 그 작물을 적게 받은 학생부터
+        const counts = getCropCounts(activeStudents, history, cropId);
+        winners = cropRoundRobinSample(candidates, counts, qty);
       } else {
         winners = randomSample(candidates, qty);
       }
@@ -593,7 +589,7 @@ export default function Draw() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-700">⚖️ 공정 모드</p>
-            <p className="text-xs text-gray-400">덜 받은 학생에게 더 높은 확률 부여</p>
+            <p className="text-xs text-gray-400">같은 작물은 전원 1번씩 받은 뒤 다시 추첨</p>
           </div>
           <button
             onClick={() => setFairMode(!fairMode)}
